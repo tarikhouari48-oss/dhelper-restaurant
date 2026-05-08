@@ -51,50 +51,58 @@ class DashboardScreen extends ConsumerWidget {
           final revenue = orders
               .where((o) => o.status == OrderStatus.delivered)
               .fold(0.0, (s, o) => s + o.total);
-          final aiOrders = orders.where((o) => o.fromAiCall).length;
+          final delivered  = orders.where((o) => o.status == OrderStatus.delivered).length;
+          final cancelled  = orders.where((o) => o.status == OrderStatus.rejected).length;
 
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              // Stats row
+              // Stats row 1
               Row(
                 children: [
-                  _StatCard(label: 'Pending', value: '$pending', color: Colors.orange, icon: Icons.hourglass_empty),
+                  _StatCard(label: 'Pendientes', value: '$pending',   color: Colors.orange,               icon: Icons.hourglass_empty),
                   const SizedBox(width: 12),
-                  _StatCard(label: 'Preparing', value: '$preparing', color: Colors.blue, icon: Icons.soup_kitchen_outlined),
+                  _StatCard(label: 'Preparando', value: '$preparing', color: Colors.blue,                 icon: Icons.soup_kitchen_outlined),
                   const SizedBox(width: 12),
-                  _StatCard(label: 'Ready', value: '$ready', color: const Color(0xFF10B981), icon: Icons.check_circle_outline),
+                  _StatCard(label: 'Listos',     value: '$ready',     color: const Color(0xFF10B981),     icon: Icons.check_circle_outline),
                 ],
               ),
               const SizedBox(height: 12),
+              // Stats row 2
               Row(
                 children: [
                   _StatCard(
-                    label: 'Revenue',
+                    label: 'Ingresos',
                     value: '${revenue.toStringAsFixed(2)}€',
                     color: theme.colorScheme.primary,
-                    icon: Icons.attach_money,
+                    icon: Icons.euro_outlined,
                   ),
                   const SizedBox(width: 12),
                   _StatCard(
-                    label: 'AI Orders',
-                    value: '$aiOrders',
-                    color: Colors.purple,
-                    icon: Icons.smart_toy_outlined,
+                    label: 'Entregados',
+                    value: '$delivered',
+                    color: const Color(0xFF10B981),
+                    icon: Icons.delivery_dining_outlined,
                   ),
-                  const Expanded(child: SizedBox()),
+                  const SizedBox(width: 12),
+                  _StatCard(
+                    label: 'Cancelados',
+                    value: '$cancelled',
+                    color: Colors.red,
+                    icon: Icons.cancel_outlined,
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
               // Quick actions
-              Text('Quick Actions', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+              Text('Acciones rápidas', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
                     child: _ActionCard(
                       icon: Icons.restaurant_outlined,
-                      label: 'Kitchen View',
+                      label: 'Cocina',
                       color: Colors.blue,
                       onTap: () => context.go('/kitchen'),
                     ),
@@ -102,8 +110,17 @@ class DashboardScreen extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _ActionCard(
+                      icon: Icons.add_circle_outline,
+                      label: 'Nuevo pedido',
+                      color: const Color(0xFFFF6A00),
+                      onTap: () => context.go('/new-order'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _ActionCard(
                       icon: Icons.phone_in_talk_outlined,
-                      label: 'AI Calls',
+                      label: 'Llamada AI',
                       color: Colors.purple,
                       onTap: () => context.go('/calls'),
                     ),
@@ -112,7 +129,7 @@ class DashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 24),
               // Recent orders
-              Text('Recent Orders', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+              Text('Pedidos recientes', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               if (orders.isEmpty)
                 const Center(

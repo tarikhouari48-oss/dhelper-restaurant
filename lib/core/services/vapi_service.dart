@@ -65,6 +65,14 @@ class VapiService {
 
       if (items.isEmpty) return;
 
+      final rawPayment = (data['payment_method'] ?? data['pago'] ?? 'cash')
+          .toString().toLowerCase();
+      final paymentType = rawPayment.contains('card') || rawPayment.contains('tarjeta')
+          ? PaymentType.card
+          : rawPayment.contains('bizum')
+              ? PaymentType.bizum
+              : PaymentType.cash;
+
       _detectedOrderCtrl.add(DetectedOrder(
         customerName: data['customer_name']?.toString() ??
             data['nombre_cliente']?.toString() ?? 'Cliente',
@@ -72,6 +80,7 @@ class VapiService {
         deliveryAddress: data['delivery_address']?.toString() ??
             data['direccion']?.toString() ?? '—',
         items: items,
+        paymentType: paymentType,
       ));
     } catch (_) {}
   }

@@ -2,6 +2,15 @@
   'use strict';
 
   let _vapi = null;
+  let _VapiClass = null;
+
+  // Load SDK at script startup
+  const _sdkPromise = import('https://esm.sh/@vapi-ai/web').then(function (m) {
+    _VapiClass = m.default || m.Vapi || m;
+    console.log('[Vapi] SDK ready', typeof _VapiClass);
+  }).catch(function (e) {
+    console.error('[Vapi] SDK load error:', e);
+  });
 
   function cleanup() {
     _vapi = null;
@@ -9,14 +18,22 @@
 
   window.VapiAgent = {
 
-    start: function (publicKey, assistantId, onState, onOrder) {
-      if (!window.VapiSDK) {
-        console.error('[Vapi] SDK not loaded yet');
+    start: async function (publicKey, assistantId, onState, onOrder) {
+      await _sdkPromise;
+
+      if (!_VapiClass) {
+        console.error('[Vapi] SDK not available');
         onState('error');
         return;
       }
 
-      _vapi = new window.VapiSDK(publicKey);
+      try {
+        _vapi = new _VapiClass(publicKey);
+      } catch (e) {
+        console.error('[Vapi] init error:', e);
+        onState('error');
+        return;
+      }
 
       _vapi.on('call-start', function () {
         console.log('[Vapi] call started');
@@ -62,11 +79,13 @@
         }
       });
 
-      _vapi.start(assistantId).catch(function (e) {
-        console.error('[Vapi] start error', e);
+      try {
+        await _vapi.start(assistantId);
+      } catch (e) {
+        console.error('[Vapi] start error:', e);
         onState('error');
         cleanup();
-      });
+      }
     },
 
     stop: function () {

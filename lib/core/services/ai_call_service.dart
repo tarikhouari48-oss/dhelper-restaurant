@@ -13,12 +13,14 @@ class DetectedOrder {
   final String phoneNumber;
   final String deliveryAddress;
   final List<OrderItem> items;
+  final PaymentType paymentType;
 
   const DetectedOrder({
     required this.customerName,
     required this.phoneNumber,
     required this.deliveryAddress,
     required this.items,
+    this.paymentType = PaymentType.cash,
   });
 
   double get total => items.fold(0, (s, i) => s + i.price * i.quantity);
@@ -87,11 +89,13 @@ class AiCallService {
 
     final customer = _customers[_rng.nextInt(_customers.length)];
 
+    final payments = [PaymentType.cash, PaymentType.card, PaymentType.bizum];
     _detectedOrderCtrl.add(DetectedOrder(
       customerName: customer.name,
       phoneNumber: customer.phone,
       deliveryAddress: customer.address,
       items: items,
+      paymentType: payments[_rng.nextInt(payments.length)],
     ));
     _setState(CallState.orderDetected);
   }

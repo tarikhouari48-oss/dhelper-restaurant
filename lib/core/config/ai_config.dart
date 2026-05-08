@@ -8,8 +8,8 @@ class AiConfig {
   // 3. Dashboard → Account → copy Public Key below
   // 4. Copy Assistant ID below
 
-  static const String vapiPublicKey   = 'YOUR_VAPI_PUBLIC_KEY';
-  static const String vapiAssistantId = 'YOUR_VAPI_ASSISTANT_ID';
+  static const String vapiPublicKey   = '62d413e5-f32d-4cfa-8ff0-e19314abfeae';
+  static const String vapiAssistantId = 'f2ae4ef2-310b-4a2c-a4cb-9385d2990547';
 
   static bool get isConfigured =>
       vapiPublicKey != 'YOUR_VAPI_PUBLIC_KEY' && vapiPublicKey.isNotEmpty;

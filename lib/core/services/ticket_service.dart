@@ -7,7 +7,7 @@ class TicketService {
   static const _rollFormat = PdfPageFormat(
     80 * PdfPageFormat.mm,
     double.infinity,
-    marginAll: 5 * PdfPageFormat.mm,
+    marginAll: 4 * PdfPageFormat.mm,
   );
 
   Future<void> printOrderTickets(RestaurantOrder order) async {
@@ -22,80 +22,192 @@ class TicketService {
   }
 
   pw.Page _buildPage(RestaurantOrder order, String label) {
-    final now = DateTime.now();
-    final date =
-        '${_p(now.day)}/${_p(now.month)}/${now.year}  ${_p(now.hour)}:${_p(now.minute)}';
+    final now     = DateTime.now();
+    final date    = '${_p(now.day)}/${_p(now.month)}/${now.year}';
+    final time    = '${_p(now.hour)}:${_p(now.minute)}';
+    final courier = pw.Font.courier();
+    final courierB = pw.Font.courierBold();
+    final shortId = _shortId(order.id);
+
+    String eur(double v) => '${v.toStringAsFixed(2)} EUR';
+
+    pw.TextStyle s(double size, {bool bold = false, double? spacing}) =>
+        pw.TextStyle(
+          font: bold ? courierB : courier,
+          fontSize: size,
+          letterSpacing: spacing,
+        );
+
+    pw.Widget dbl() => pw.Column(children: [
+          pw.SizedBox(height: 1),
+          pw.Divider(thickness: 1.5, color: PdfColors.black),
+          pw.SizedBox(height: 1),
+        ]);
+
+    pw.Widget dash() => pw.Column(children: [
+          pw.SizedBox(height: 1),
+          pw.Text('- - - - - - - - - - - - - - - - - - - - - - - - - - -',
+              style: s(7)),
+          pw.SizedBox(height: 1),
+        ]);
+
+    pw.Widget thin() => pw.Column(children: [
+          pw.SizedBox(height: 1),
+          pw.Divider(thickness: 0.5, color: PdfColors.black),
+          pw.SizedBox(height: 1),
+        ]);
+
+    pw.Widget row(String label, String value, {bool bold = false}) =>
+        pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(label, style: s(9)),
+            pw.Text(value, style: s(9, bold: bold)),
+          ],
+        );
+
+    final paymentLabel = switch (order.paymentType) {
+      PaymentType.cash  => 'Efectivo',
+      PaymentType.card  => 'Tarjeta',
+      PaymentType.bizum => 'Bizum',
+    };
 
     return pw.Page(
       pageFormat: _rollFormat,
-      build: (context) => pw.Column(
+      build: (ctx) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
+
+          // ── HEADER ──────────────────────────────────
           pw.Center(
-            child: pw.Text('D-helper',
-                style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+            child: pw.Text('D H E L P E R',
+                style: s(18, bold: true, spacing: 3)),
           ),
-          pw.Center(child: pw.Text('TICKET DE PEDIDO', style: const pw.TextStyle(fontSize: 11))),
-          pw.SizedBox(height: 6),
-          pw.Divider(thickness: 1),
+          pw.Center(child: pw.Text('S M A R T   S E R V I C E S', style: s(8, spacing: 1))),
+          pw.SizedBox(height: 3),
+          pw.Center(child: pw.Text('Plus qu\'un service, une solution.', style: pw.TextStyle(font: courier, fontSize: 8, fontStyle: pw.FontStyle.italic))),
+          pw.SizedBox(height: 4),
+          dbl(),
+
+          // ── ORDER INFO ───────────────────────────────
+          pw.SizedBox(height: 3),
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              pw.Text('#${_shortId(order.id)}',
-                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
-              pw.Text(date, style: const pw.TextStyle(fontSize: 9)),
+              pw.Text('Commande : #$shortId', style: s(10, bold: true)),
+              pw.Text(date, style: s(9)),
             ],
           ),
-          pw.SizedBox(height: 6),
-          pw.Text('Cliente: ${order.customerName}',
-              style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-          pw.Text('Tel: ${order.phoneNumber}', style: const pw.TextStyle(fontSize: 10)),
-          pw.Text('Dir: ${order.deliveryAddress}', style: const pw.TextStyle(fontSize: 10)),
-          if (order.fromAiCall)
-            pw.Text('* Pedido por llamada AI',
-                style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
-          pw.Divider(),
-          ...order.items.map(
-            (item) => pw.Padding(
-              padding: const pw.EdgeInsets.only(bottom: 3),
-              child: pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Expanded(
-                    child: pw.Text('${item.quantity}x ${item.name}',
-                        style: const pw.TextStyle(fontSize: 11)),
-                  ),
-                  pw.Text(
-                    '${(item.price * item.quantity).toStringAsFixed(2)}€',
-                    style: const pw.TextStyle(fontSize: 11),
-                  ),
-                ],
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text('Type : LIVRAISON', style: s(9)),
+              pw.Text(time, style: s(9)),
+            ],
+          ),
+          if (order.fromAiCall) ...[
+            pw.SizedBox(height: 2),
+            pw.Text('★ Pedido via llamada AI', style: s(8)),
+          ],
+          pw.SizedBox(height: 4),
+          dbl(),
+
+          // ── CUSTOMER ─────────────────────────────────
+          pw.SizedBox(height: 3),
+          pw.Text('CLIENTE', style: s(8, bold: true, spacing: 1.5)),
+          pw.SizedBox(height: 2),
+          row('Nombre :', order.customerName, bold: true),
+          row('Tel :', order.phoneNumber),
+          row('Direccion :', ''),
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(left: 8),
+            child: pw.Text(order.deliveryAddress, style: s(9)),
+          ),
+          pw.SizedBox(height: 4),
+          dbl(),
+
+          // ── ITEMS ────────────────────────────────────
+          pw.SizedBox(height: 3),
+          pw.Row(children: [
+            pw.SizedBox(width: 26, child: pw.Text('QTY', style: s(8, bold: true))),
+            pw.Expanded(child: pw.Text('ARTICULO', style: s(8, bold: true))),
+            pw.Text('TOTAL', style: s(8, bold: true)),
+          ]),
+          dash(),
+          pw.SizedBox(height: 2),
+          ...order.items.map((item) => pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 4),
+            child: pw.Row(children: [
+              pw.SizedBox(
+                width: 26,
+                child: pw.Text('${item.quantity}x', style: s(10, bold: true)),
               ),
-            ),
-          ),
-          pw.Divider(),
+              pw.Expanded(
+                child: pw.Text(item.name, style: s(10)),
+              ),
+              pw.Text(
+                eur(item.price * item.quantity),
+                style: s(10, bold: true),
+              ),
+            ]),
+          )),
+          pw.SizedBox(height: 2),
+          dbl(),
+
+          // ── TOTALS ───────────────────────────────────
+          pw.SizedBox(height: 3),
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              pw.Text('TOTAL',
-                  style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
-              pw.Text('${order.total.toStringAsFixed(2)}€',
-                  style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+              pw.Text('Subtotal', style: s(9)),
+              pw.Text(eur(order.total), style: s(9)),
             ],
           ),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: 2),
+          thin(),
+          pw.SizedBox(height: 3),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text('TOTAL', style: s(16, bold: true)),
+              pw.Text(eur(order.total), style: s(16, bold: true)),
+            ],
+          ),
+          pw.SizedBox(height: 3),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text('Pago :', style: s(9)),
+              pw.Text(paymentLabel, style: s(9, bold: true)),
+            ],
+          ),
+          pw.SizedBox(height: 6),
+          dbl(),
+
+          // ── COPY LABEL (COCINA / REPARTO) ────────────
+          pw.SizedBox(height: 6),
           pw.Center(
             child: pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              padding: const pw.EdgeInsets.symmetric(horizontal: 24, vertical: 7),
               decoration: pw.BoxDecoration(
                 border: pw.Border.all(width: 2),
-                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
               ),
-              child: pw.Text(label,
-                  style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+              child: pw.Text(label, style: s(18, bold: true, spacing: 3)),
             ),
           ),
-          pw.SizedBox(height: 8),
+          pw.SizedBox(height: 10),
+
+          // ── FOOTER ───────────────────────────────────
+          dbl(),
+          pw.SizedBox(height: 5),
+          pw.Center(child: pw.Text('Gracias por su pedido', style: s(11, bold: true))),
+          pw.SizedBox(height: 4),
+          pw.Center(child: pw.Text('Instagram / TikTok : @dhelper', style: s(8))),
+          pw.Center(child: pw.Text('support@dhelper.app', style: s(8))),
+          pw.SizedBox(height: 4),
+          dash(),
+          pw.Center(child: pw.Text('P O W E R E D   B Y   D H E L P E R', style: s(7, spacing: 1))),
+          pw.SizedBox(height: 12),
         ],
       ),
     );

@@ -1,5 +1,5 @@
 enum OrderStatus { pending, accepted, preparing, ready, pickedUp, delivered, rejected }
-enum PaymentType { cash, card }
+enum PaymentType { cash, card, bizum }
 
 class OrderItem {
   final String name;
@@ -72,6 +72,38 @@ class RestaurantOrder {
         fromAiCall: m['fromCall'] as bool? ?? false,
         paymentType: PaymentType.values.firstWhere(
           (p) => p.name == m['paymentType'],
+          orElse: () => PaymentType.cash,
+        ),
+      );
+
+  Map<String, dynamic> toSupabase() => {
+        'customer_name':    customerName,
+        'phone_number':     phoneNumber,
+        'delivery_address': deliveryAddress,
+        'items':            items.map((i) => i.toMap()).toList(),
+        'status':           status.name,
+        'created_at':       createdAt.millisecondsSinceEpoch,
+        'from_call':        fromAiCall,
+        'payment_type':     paymentType.name,
+      };
+
+  factory RestaurantOrder.fromSupabase(Map<String, dynamic> r) => RestaurantOrder(
+        id:              r['id']?.toString() ?? '',
+        customerName:    r['customer_name']?.toString() ?? '',
+        phoneNumber:     r['phone_number']?.toString() ?? '',
+        deliveryAddress: r['delivery_address']?.toString() ?? '',
+        items:           (r['items'] as List<dynamic>? ?? [])
+            .map((i) => OrderItem.fromMap(Map<String, dynamic>.from(i as Map)))
+            .toList(),
+        status: OrderStatus.values.firstWhere(
+          (s) => s.name == r['status'],
+          orElse: () => OrderStatus.pending,
+        ),
+        createdAt: DateTime.fromMillisecondsSinceEpoch(
+            (r['created_at'] as num?)?.toInt() ?? 0),
+        fromAiCall:  r['from_call'] as bool? ?? false,
+        paymentType: PaymentType.values.firstWhere(
+          (p) => p.name == r['payment_type'],
           orElse: () => PaymentType.cash,
         ),
       );

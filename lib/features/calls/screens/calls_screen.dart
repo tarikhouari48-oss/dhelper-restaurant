@@ -169,6 +169,7 @@ class CallsScreen extends ConsumerWidget {
                     status: OrderStatus.pending,
                     createdAt: DateTime.now(),
                     fromAiCall: true,
+                    paymentType: detectedOrder.paymentType,
                   ));
                   if (isReal) {
                     ref.read(_vapiProvider).stopCall();
@@ -355,6 +356,24 @@ class _DetectedOrderCard extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: _orange)),
               ],
             ),
+            const SizedBox(height: 8),
+            Row(children: [
+              Icon(
+                order.paymentType == PaymentType.card
+                    ? Icons.credit_card_outlined
+                    : order.paymentType == PaymentType.bizum
+                        ? Icons.phone_android_outlined
+                        : Icons.payments_outlined,
+                size: 16, color: Colors.grey,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                order.paymentType == PaymentType.card ? 'Tarjeta'
+                    : order.paymentType == PaymentType.bizum ? 'Bizum'
+                    : 'Efectivo',
+                style: const TextStyle(color: Colors.grey, fontSize: 13),
+              ),
+            ]),
             const SizedBox(height: 16),
             Row(children: [
               Expanded(child: OutlinedButton(

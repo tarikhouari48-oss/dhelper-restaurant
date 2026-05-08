@@ -25,12 +25,20 @@ class MainShell extends StatelessWidget {
     final index = _currentIndex(context);
     return Scaffold(
       body: child,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: (i) => context.go(_tabs[i].path),
-        destinations: _tabs
-            .map((t) => NavigationDestination(icon: Icon(t.icon), label: t.label))
-            .toList(),
+      bottomNavigationBar: LayoutBuilder(
+        builder: (context, constraints) {
+          final narrow = MediaQuery.of(context).size.width < 500;
+          return NavigationBar(
+            selectedIndex: index,
+            labelBehavior: narrow
+                ? NavigationDestinationLabelBehavior.onlyShowSelected
+                : NavigationDestinationLabelBehavior.alwaysShow,
+            onDestinationSelected: (i) => context.go(_tabs[i].path),
+            destinations: _tabs
+                .map((t) => NavigationDestination(icon: Icon(t.icon), label: t.label))
+                .toList(),
+          );
+        },
       ),
     );
   }
